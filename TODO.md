@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] **App transitions and dedicated Zikr reader animation (#60, in review)** — Added a consistent native-stack fade transition across app routes and a horizontal slide transition for the Category reader, retaining the existing routes, themed backgrounds, and gesture/back behavior. The installed native-stack web fallback ignores route animation options and remains unchanged. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); native visual QA remains pending.
+
 - [x] **About section support for unvocalized Arabic (#62, in review)** — Removed tashkeel from non-religious About labels while leaving all other Arabic copy unchanged. Added explicit RTL/LTR direction and width/shrink constraints so mixed Arabic/Latin labels and longer text can wrap in narrow layouts. `npm run lint:fix`, `npm run lint`, and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native visual verification remains pending.
 
 - [x] **Counter-button press animation (#65, in review)** — Added brief spring scale feedback on press-in/release to the zikr reader counter and Free Tasbih button, preserving the reader's existing count feedback, breathing/growth effects, tap guards, and count handlers. Free Tasbih's counter area now lets its existing button receive press events while the screen-level tap target remains available. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native animation and tap-flow checks remain pending.

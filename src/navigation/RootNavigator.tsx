@@ -45,12 +45,17 @@ export function RootNavigator() {
           screenOptions={{
             headerShown: false,
             headerTransparent: true,
+            animation: 'fade',
             contentStyle: { backgroundColor: theme.bgColor },
           }}
         >
           {showOnboarding && <Stack.Screen name="Onboarding" component={OnboardingScreen} />}
           <Stack.Screen name="Categories" component={CategoriesScreen} />
-          <Stack.Screen name="Category" component={CategoryScreen} />
+          <Stack.Screen
+            name="Category"
+            component={CategoryScreen}
+            options={{ animation: 'slide_from_right' }}
+          />
           <Stack.Screen name="Settings" component={SettingsScreen} />
           <Stack.Screen name="FreeTasbih" component={FreeTasbihScreen} />
           <Stack.Screen name="Achievements" component={AchievementsScreen} />
