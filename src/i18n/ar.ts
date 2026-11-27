@@ -88,12 +88,12 @@ export const ar = {
   vibrateOnCount: 'الاهتزاز عند كل عدّ',
 
   // About section (SettingsScreen)
-  aboutSection: 'عَنِ التَّطْبِيقِ',
-  appVersionLabel: 'الإِصْدَارُ',
-  developerCredit: 'تَطْوِيرُ فَرِيقِ {team}',
-  licenseSummary: 'هَذَا التَّطْبِيقُ مَفْتُوحُ المَصْدَرِ تَحْتَ رُخْصَةِ MIT',
-  rateOnPlay: 'قَيِّمْ عَلَى Google Play',
-  contactEmailLabel: 'تَوَاصَلْ مَعَنَا',
+  aboutSection: 'عن التطبيق',
+  appVersionLabel: 'الإصدار',
+  developerCredit: 'تطوير فريق {team}',
+  licenseSummary: 'هذا التطبيق مفتوح المصدر تحت رخصة MIT',
+  rateOnPlay: 'قيم على Google Play',
+  contactEmailLabel: 'تواصل معنا',
 
   // Notifications — permission & channel
   notifPermissionOpenSettings: 'فتح الإعدادات',

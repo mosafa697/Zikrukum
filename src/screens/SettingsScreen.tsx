@@ -1063,6 +1063,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: AZKAR_COUNTER_FONT,
     textAlign: 'center',
+    writingDirection: 'rtl',
     marginTop: 2,
   },
   aboutCredit: {
@@ -1070,11 +1071,13 @@ const styles = StyleSheet.create({
     fontFamily: AZKAR_PRIMARY_FONT,
     textAlign: 'center',
     writingDirection: 'rtl',
+    width: '100%',
     marginBottom: 12,
   },
   aboutLicenseBox: {
     borderRadius: 14,
     padding: 12,
+    width: '100%',
     gap: 4,
     marginBottom: 12,
   },
@@ -1084,17 +1087,23 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     writingDirection: 'rtl',
     lineHeight: 18,
+    width: '100%',
+    flexShrink: 1,
   },
   aboutLicenseCopyright: {
     fontSize: 12,
     fontFamily: AZKAR_COUNTER_FONT,
     textAlign: 'center',
+    writingDirection: 'ltr',
+    width: '100%',
+    flexShrink: 1,
   },
   aboutActionRow: {
     // Centered pair (icon + label) — no direction branch needed.
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
+    width: '100%',
     gap: 10,
     minHeight: 44,
     paddingVertical: 8,
@@ -1108,5 +1117,6 @@ const styles = StyleSheet.create({
     fontFamily: AZKAR_PRIMARY_FONT,
     textAlign: 'center',
     writingDirection: 'rtl',
+    flexShrink: 1,
   },
 });

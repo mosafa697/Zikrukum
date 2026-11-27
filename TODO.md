@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] **About section support for unvocalized Arabic (#62, in review)** — Removed tashkeel from non-religious About labels while leaving all other Arabic copy unchanged. Added explicit RTL/LTR direction and width/shrink constraints so mixed Arabic/Latin labels and longer text can wrap in narrow layouts. `npm run lint:fix`, `npm run lint`, and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native visual verification remains pending.
+
 - [x] **Counter-button press animation (#65, in review)** — Added brief spring scale feedback on press-in/release to the zikr reader counter and Free Tasbih button, preserving the reader's existing count feedback, breathing/growth effects, tap guards, and count handlers. Free Tasbih's counter area now lets its existing button receive press events while the screen-level tap target remains available. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native animation and tap-flow checks remain pending.
 
 - [x] **Count Zikr when tapping the subtext section (#61, in review)** — Made visible subtext a full-width accessible press target that reuses the guarded phrase-count callback. The existing nested vertical `ScrollView` remains in place for long subtext; phrases without visible subtext are unchanged. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native tap-versus-scroll verification remains pending.
