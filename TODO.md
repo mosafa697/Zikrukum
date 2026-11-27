@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] **Set minimum Android version to 12 (#66)** — Set `android.minSdkVersion` to API 31 in the Expo build-properties config and checked-in Gradle properties. Android API 30 and below are unsupported by future builds; existing APK/AABs are unchanged. Verified the resolved Expo config and both values, ran `npm run lint:fix` (one pre-existing `useZikrAudio` hook warning) and `npx tsc --noEmit`. No Android build or device test was run, per request.
+
 - [x] **App transitions and dedicated Zikr reader animation (#60, in review)** — Added a consistent native-stack fade transition across app routes and a horizontal slide transition for the Category reader, retaining the existing routes, themed backgrounds, and gesture/back behavior. The installed native-stack web fallback ignores route animation options and remains unchanged. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); native visual QA remains pending.
 
 - [x] **About section support for unvocalized Arabic (#62, in review)** — Removed tashkeel from non-religious About labels while leaving all other Arabic copy unchanged. Added explicit RTL/LTR direction and width/shrink constraints so mixed Arabic/Latin labels and longer text can wrap in narrow layouts. `npm run lint:fix`, `npm run lint`, and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native visual verification remains pending.

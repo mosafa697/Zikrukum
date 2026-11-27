@@ -62,6 +62,7 @@ Code is ready. Developer account fully active; next: create the app in Play Cons
 ## 2. app.json Configuration
 
 - [x] **Android versioning** — `android.versionCode: 2`, `expo.version: 1.0.1` for the next release.
+- [x] **Minimum supported Android version** — API 31 (Android 12) via `expo-build-properties` and the checked-in Gradle properties. Android API 30 and below are unsupported by future builds; existing APK/AAB files are unchanged.
 - [x] **Package name** — `com.azkar.zikrukum` (final — cannot change after first publish).
 - [x] **Permissions** — audio, notifications, exact alarm, boot completed. Audit the first EAS build log to confirm no unexpected permissions.
 - [x] **Version sync** — `package.json` and `app.json` are both `1.0.1`.
