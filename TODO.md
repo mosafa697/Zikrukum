@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] **Play Console Android deployment warnings (#59, in review)** — Removed the portrait-only Expo/Android manifest restriction, enabled R8 code shrinking/resource shrinking for release builds, preserved release-signing validation, and added Android 15+ edge-to-edge opt-out enforcement/inset configuration. Updated the Play deployment checklist with signed-AAB and Android 15–16 smoke-test steps. `npm run lint:fix` and `npx tsc --noEmit` pass (lint retains one pre-existing hook dependency warning); the signed AAB and Play Console smoke test remain blocked by missing local upload-keystore properties.
+
 - [x] **Home header action icons (#58, in review)** — Replaced the home options hamburger with a settings gear while preserving Settings navigation; gave the search/close action a rounded theme-primary background with matching high-contrast icon color and pressed feedback. Verified `npm run lint:fix` (0 errors; one unrelated React Hook dependency warning), `npm run lint` (0 errors; same warning), and `npx tsc --noEmit`. Manual visual QA across light, solarized, dark, and RTL layouts remains pending.
 
 - [x] **Phone splash logo sizing (#57, in review)** — Cropped `assets/splash-icon.png` from its oversized 853×1844 portrait canvas to a centered 360×360 crop around the existing logo, preserving the background and artwork; this lets the unchanged Expo `imageWidth: 200` scale the logo instead of the empty portrait margins. Verified `npm run lint:fix` (0 errors; one unrelated React Hook dependency warning), `npx tsc --noEmit`, and `npx expo config --type public --json`. Visual inspection confirms centered artwork and balanced margins; native device splash QA requires a rebuilt app and remains pending.

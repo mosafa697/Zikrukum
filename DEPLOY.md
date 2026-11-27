@@ -2,7 +2,7 @@
 
 Track everything needed to publish Zikrukum on Google Play as an Android app.
 
-_Last updated: Sep 20, 2026._
+_Last updated: Nov 27, 2026._
 
 ## Current Status (Sep 20, 2026)
 
@@ -37,6 +37,17 @@ Code is ready. Developer account fully active; next: create the app in Play Cons
 5. **Closed testing (12-testers policy)** — new personal accounts must run a closed test with at least 12 opted-in testers for 14 continuous days, then apply for production access. The `internal` track does not count; use **Closed testing**.
 6. **Complete the store listing** — phone screenshots (≥2), Data Safety form, IARC content-rating questionnaire, descriptions.
 7. **Submit & release** — `eas submit -p android`, create the production release, monitor ANRs/crashes.
+
+## Android 15–16 Release Validation (#59)
+
+- [ ] **R8/DEX** — keep release shrinking enabled:
+  - `android.enableMinifyInReleaseBuilds=true`
+  - `android.enableShrinkResourcesInReleaseBuilds=true`
+  - build `:app:bundleRelease` and upload the signed AAB to a Play Console internal/closed track.
+  - verify the Play Console DEX obfuscation warning is resolved and the DEX content is obfuscated above the required threshold.
+- [ ] **Edge-to-edge** — Android 15+ setup is enabled with `edgeToEdgeEnabled=true`, `windowOptOutEdgeToEdgeEnforcement=false`, and safe-area insets (`react-native-safe-area-context`). Expo status bars and React Native system-bar APIs must be exercised with both three-button and gesture navigation.
+- [ ] **Orientation/resizing** — `app.json` no longer specifies portrait-only orientation; Android's generated activity has no `android:screenOrientation` lock. Test portrait, landscape, split-screen, resizable windows, and large screens.
+- [ ] **Release smoke test** — launch, navigation, phrase reading/counters, audio, reminder scheduling and notification taps, RTL, and all themes in the signed AAB.
 
 ---
 

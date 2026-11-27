@@ -11,4 +11,6 @@
 -keep class com.swmansion.reanimated.** { *; }
 -keep class com.facebook.react.turbomodule.** { *; }
 
-# Add any project specific keep options here:
+# Keep Android entry points referenced by the manifest and module metadata.
+-keep class com.azkar.zikrukum.MainActivity { *; }
+-keep class com.azkar.zikrukum.MainApplication { *; }
