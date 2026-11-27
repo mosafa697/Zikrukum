@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { Text, TouchableOpacity, Animated, StyleSheet, Dimensions, Platform } from 'react-native';
 import Svg, { Defs, RadialGradient, Stop, Circle } from 'react-native-svg';
 import { useSelector } from 'react-redux';
@@ -28,6 +28,19 @@ export function TasbihButton({ onPress, count = 0, accessibilityLabel }: TasbihB
   const breathe = useMemo(() => new Animated.Value(0), []);
   const scaleAnim = useMemo(() => new Animated.Value(1), []);
   const animatedSize = useMemo(() => new Animated.Value(BASE_SIZE), []);
+  const pressScale = useMemo(() => new Animated.Value(1), []);
+
+  const animatePress = useCallback(
+    (toValue: number) => {
+      Animated.spring(pressScale, {
+        toValue,
+        speed: 35,
+        bounciness: 2,
+        useNativeDriver: false,
+      }).start();
+    },
+    [pressScale]
+  );
 
   // ── Breathing animation ───────────────────────────────────────────────────
   useEffect(() => {
@@ -96,6 +109,8 @@ export function TasbihButton({ onPress, count = 0, accessibilityLabel }: TasbihB
   return (
     <TouchableOpacity
       onPress={onPress}
+      onPressIn={() => animatePress(0.95)}
+      onPressOut={() => animatePress(1)}
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? formatNumber(count)}
@@ -108,6 +123,7 @@ export function TasbihButton({ onPress, count = 0, accessibilityLabel }: TasbihB
           borderRadius: outerRadius,
           alignItems: 'center',
           justifyContent: 'center',
+          transform: [{ scale: pressScale }],
         }}
       >
         {/* Outer glow ring */}

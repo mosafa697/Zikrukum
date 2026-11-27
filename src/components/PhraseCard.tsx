@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   FlatList,
   I18nManager,
   Platform,
@@ -90,6 +91,7 @@ export function PhraseCard({
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [phraseOverflow, setPhraseOverflow] = useState(false);
   const phraseOverflowRef = useRef(false);
+  const counterPressScale = useMemo(() => new Animated.Value(1), []);
 
   const [pageSize, setPageSize] = useState<{ width: number; height: number }>({
     width: 0,
@@ -207,6 +209,17 @@ export function PhraseCard({
   );
 
   const guardedCounterPress = useTimeGuardedCallback(onPhraseClick, config.interaction.counterGuardMs);
+  const animateCounterPress = useCallback(
+    (toValue: number) => {
+      Animated.spring(counterPressScale, {
+        toValue,
+        speed: 35,
+        bounciness: 2,
+        useNativeDriver: Platform.OS !== 'web',
+      }).start();
+    },
+    [counterPressScale]
+  );
   const guardedSettingsPress = useTimeGuardedCallback(
     () => navigation.navigate('Settings'),
     config.interaction.navButtonGuardMs
@@ -416,20 +429,24 @@ export function PhraseCard({
         ) : null}
       </View>
       <View style={styles.footer}>
-        <Pressable
-          style={[
-            styles.counterBtn,
-            { backgroundColor: colors.buttonBgColor, borderColor: colors.buttonBorderColor },
-            isAnimating && styles.counterBtnActive,
-          ]}
-          onPress={guardedCounterPress}
-          hitSlop={14}
-          accessibilityLabel={`${t('remainingCount')}${formatNumber(remainingCount)}`}
-        >
-          <Text style={[styles.counterText, { color: colors.iconColor }]}>
-            {formatNumber(remainingCount)}
-          </Text>
-        </Pressable>
+        <Animated.View style={{ transform: [{ scale: counterPressScale }] }}>
+          <Pressable
+            style={[
+              styles.counterBtn,
+              { backgroundColor: colors.buttonBgColor, borderColor: colors.buttonBorderColor },
+              isAnimating && styles.counterBtnActive,
+            ]}
+            onPress={guardedCounterPress}
+            onPressIn={() => animateCounterPress(0.96)}
+            onPressOut={() => animateCounterPress(1)}
+            hitSlop={14}
+            accessibilityLabel={`${t('remainingCount')}${formatNumber(remainingCount)}`}
+          >
+            <Text style={[styles.counterText, { color: colors.iconColor }]}>
+              {formatNumber(remainingCount)}
+            </Text>
+          </Pressable>
+        </Animated.View>
       </View>
     </View>
   );

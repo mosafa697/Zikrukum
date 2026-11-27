@@ -71,7 +71,7 @@ export function FreeTasbihScreen() {
           }
         />
 
-        <View style={[styles.counterArea, { pointerEvents: 'none' } as any]}>
+        <View style={[styles.counterArea, { pointerEvents: 'box-none' } as any]}>
           <TasbihButton
             onPress={handleTap}
             count={count}

@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] **Counter-button press animation (#65, in review)** — Added brief spring scale feedback on press-in/release to the zikr reader counter and Free Tasbih button, preserving the reader's existing count feedback, breathing/growth effects, tap guards, and count handlers. Free Tasbih's counter area now lets its existing button receive press events while the screen-level tap target remains available. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native animation and tap-flow checks remain pending.
+
 - [x] **Count Zikr when tapping the subtext section (#61, in review)** — Made visible subtext a full-width accessible press target that reuses the guarded phrase-count callback. The existing nested vertical `ScrollView` remains in place for long subtext; phrases without visible subtext are unchanged. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native tap-versus-scroll verification remains pending.
 
 - [x] **Reset Zikr progress on every category exit (#63, in review)** — Consolidated header, confirmed back, and native-stack route-removal exits through an awaited cleanup that removes only the current category's saved index and resets transient phrase state. Continue keeps the visit untouched; Settings pushes preserve it. Category-route changes also clear the prior category's index, and hydration is guarded against persisting stale indices. Delayed phrase-advance/animation timers are canceled on exit so they cannot mutate the next visit. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual Android/iOS/web back-flow checks remain pending.
