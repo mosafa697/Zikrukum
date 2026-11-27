@@ -130,7 +130,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.release
+            signingConfig (uploadStoreFile ? signingConfigs.release : signingConfigs.debug)
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'true'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -153,20 +153,24 @@ android {
 
 def validateReleaseSigning = tasks.register('validateReleaseSigning') {
     doLast {
-        def missingProperties = [
-            ZIKRUKUM_UPLOAD_STORE_FILE: uploadStoreFile,
-            ZIKRUKUM_UPLOAD_STORE_PASSWORD: uploadStorePassword,
-            ZIKRUKUM_UPLOAD_KEY_ALIAS: uploadKeyAlias,
-            ZIKRUKUM_UPLOAD_KEY_PASSWORD: uploadKeyPassword,
-        ].findAll { propertyName, value -> !value }
+        if (uploadStoreFile) {
+            def missingProperties = [
+                ZIKRUKUM_UPLOAD_STORE_FILE: uploadStoreFile,
+                ZIKRUKUM_UPLOAD_STORE_PASSWORD: uploadStorePassword,
+                ZIKRUKUM_UPLOAD_KEY_ALIAS: uploadKeyAlias,
+                ZIKRUKUM_UPLOAD_KEY_PASSWORD: uploadKeyPassword,
+            ].findAll { propertyName, value -> !value }
 
-        if (!missingProperties.isEmpty()) {
-            throw new GradleException(
-                "Release signing is not configured. Add ${missingProperties.keySet().join(', ')} to your user Gradle properties."
-            )
-        }
-        if (!file(uploadStoreFile).exists()) {
-            throw new GradleException("The upload keystore at '${uploadStoreFile}' does not exist.")
+            if (!missingProperties.isEmpty()) {
+                throw new GradleException(
+                    "Release signing is partially configured. Missing: ${missingProperties.keySet().join(', ')}."
+                )
+            }
+            if (!file(uploadStoreFile).exists()) {
+                throw new GradleException("The upload keystore at '${uploadStoreFile}' does not exist.")
+            }
+        } else {
+            logger.warn("ZIKRUKUM_UPLOAD_STORE_FILE not specified. Using debug signing config for release build.")
         }
     }
 }
