@@ -6,6 +6,8 @@
 
 ## Completed
 
+- [x] **Count Zikr when tapping the subtext section (#61, in review)** — Made visible subtext a full-width accessible press target that reuses the guarded phrase-count callback. The existing nested vertical `ScrollView` remains in place for long subtext; phrases without visible subtext are unchanged. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual web/native tap-versus-scroll verification remains pending.
+
 - [x] **Reset Zikr progress on every category exit (#63, in review)** — Consolidated header, confirmed back, and native-stack route-removal exits through an awaited cleanup that removes only the current category's saved index and resets transient phrase state. Continue keeps the visit untouched; Settings pushes preserve it. Category-route changes also clear the prior category's index, and hydration is guarded against persisting stale indices. Delayed phrase-advance/animation timers are canceled on exit so they cannot mutate the next visit. `npm run lint:fix` and `npx tsc --noEmit` pass (one pre-existing hook warning); manual Android/iOS/web back-flow checks remain pending.
 
 - [x] **Play Console Android deployment warnings (#59, in review)** — Removed the portrait-only Expo/Android manifest restriction, enabled R8 code shrinking/resource shrinking for release builds, preserved release-signing validation, and added Android 15+ edge-to-edge opt-out enforcement/inset configuration. Updated the Play deployment checklist with signed-AAB and Android 15–16 smoke-test steps. `npm run lint:fix` and `npx tsc --noEmit` pass (lint retains one pre-existing hook dependency warning); the signed AAB and Play Console smoke test remain blocked by missing local upload-keystore properties.

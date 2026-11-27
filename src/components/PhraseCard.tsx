@@ -395,14 +395,21 @@ export function PhraseCard({
                 showsVerticalScrollIndicator={false}
                 nestedScrollEnabled
               >
-                <Text
-                  style={[
-                    styles.subtext,
-                    { color: colors.secondaryTextColor, fontSize: (fontScale - 0.4) * 16 },
-                  ]}
+                <Pressable
+                  style={styles.subtextPressable}
+                  onPress={guardedCounterPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={phrase.subtext}
                 >
-                  {phrase.subtext}
-                </Text>
+                  <Text
+                    style={[
+                      styles.subtext,
+                      { color: colors.secondaryTextColor, fontSize: (fontScale - 0.4) * 16 },
+                    ]}
+                  >
+                    {phrase.subtext}
+                  </Text>
+                </Pressable>
               </ScrollView>
             </View>
           </>
@@ -500,6 +507,7 @@ const styles = StyleSheet.create({
   },
   subtextScroll: { maxHeight: 72, flexGrow: 0 },
   subtextScrollContent: { paddingVertical: 2 },
+  subtextPressable: { minHeight: 72, width: '100%', justifyContent: 'center', alignItems: 'center' },
   subtext: { textAlign: 'center', lineHeight: 24, fontFamily: AZKAR_PRIMARY_FONT, writingDirection: 'rtl' },
   footer: {
     flexDirection: 'row',
