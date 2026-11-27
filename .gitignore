@@ -3,6 +3,7 @@ node_modules/
 pc-api-key.json
 *.jks
 *.keystore
+android/keystore.properties
 
 .venv-audio/
 .expo

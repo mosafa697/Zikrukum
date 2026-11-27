@@ -67,6 +67,10 @@ react {
  * Set this to true in release builds to optimize the app using [R8](https://developer.android.com/topic/performance/app-optimization/enable-app-optimization).
  */
 def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBuilds') ?: false).toBoolean()
+def uploadStoreFile = findProperty('ZIKRUKUM_UPLOAD_STORE_FILE')
+def uploadStorePassword = findProperty('ZIKRUKUM_UPLOAD_STORE_PASSWORD')
+def uploadKeyAlias = findProperty('ZIKRUKUM_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = findProperty('ZIKRUKUM_UPLOAD_KEY_PASSWORD')
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -87,13 +91,21 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+
     namespace 'com.azkar.zikrukum'
     defaultConfig {
         applicationId 'com.azkar.zikrukum'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0.0"
+        versionCode 2
+        versionName "1.0.1"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }
@@ -104,15 +116,21 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        release {
+            if (uploadStoreFile) {
+                storeFile file(uploadStoreFile)
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds
@@ -120,6 +138,7 @@ android {
             def enablePngCrunchInRelease = findProperty('android.enablePngCrunchInReleaseBuilds') ?: 'true'
             crunchPngs enablePngCrunchInRelease.toBoolean()
         }
+
     }
     packagingOptions {
         jniLibs {
@@ -129,6 +148,32 @@ android {
     }
     androidResources {
         ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'
+    }
+}
+
+def validateReleaseSigning = tasks.register('validateReleaseSigning') {
+    doLast {
+        def missingProperties = [
+            ZIKRUKUM_UPLOAD_STORE_FILE: uploadStoreFile,
+            ZIKRUKUM_UPLOAD_STORE_PASSWORD: uploadStorePassword,
+            ZIKRUKUM_UPLOAD_KEY_ALIAS: uploadKeyAlias,
+            ZIKRUKUM_UPLOAD_KEY_PASSWORD: uploadKeyPassword,
+        ].findAll { propertyName, value -> !value }
+
+        if (!missingProperties.isEmpty()) {
+            throw new GradleException(
+                "Release signing is not configured. Add ${missingProperties.keySet().join(', ')} to your user Gradle properties."
+            )
+        }
+        if (!file(uploadStoreFile).exists()) {
+            throw new GradleException("The upload keystore at '${uploadStoreFile}' does not exist.")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (name in ['bundleRelease', 'assembleRelease']) {
+        dependsOn(validateReleaseSigning)
     }
 }
 

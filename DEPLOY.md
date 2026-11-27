@@ -15,7 +15,7 @@ Code is ready. Developer account fully active; next: create the app in Play Cons
 | EAS CLI + login + `eas.json` | Done |
 | Google Play developer account | Done — fee paid Sep 18, phone verified Sep 19, ID verification + developer name complete (Sep 20) |
 | Service account key (`pc-api-key.json`) | In progress |
-| Android keystore | Not done — auto-created by EAS on first build |
+| Android keystore | Exists in EAS credentials; export securely for local Android Studio signing |
 | First production AAB build | Not done |
 | Device test | Not done |
 | Store listing (descriptions, screenshots, forms) | Not done |
@@ -30,7 +30,10 @@ Code is ready. Developer account fully active; next: create the app in Play Cons
    1. Google Cloud Console → new project → enable `Google Play Android Developer API`.
    2. Create a Service Account → download the JSON key → save it as `pc-api-key.json` in the repo root (path already wired in `eas.json`).
    3. Play Console → Users and permissions → add the service account email as **Admin**.
-4. **Build the AAB** — `eas build -p android --profile production`. EAS generates and stores the signing keystore automatically on the first build.
+4. **Build the AAB locally**:
+   1. Run `npx eas-cli credentials -p android` in a terminal and select the `production` profile, then download the existing Android keystore. Keep the keystore outside the repository.
+   2. Add the four `ZIKRUKUM_UPLOAD_*` properties to `%USERPROFILE%\.gradle\gradle.properties` (see `android/app/build.gradle` for their names); set the keystore path to the downloaded file.
+   3. Open the repository's `android` folder in Android Studio and sync Gradle. Run the `:app:bundleRelease` task from the Gradle tool window. The signed AAB is created at `android/app/build/outputs/bundle/release/app-release.aab`; version `1.0.1` (version code `2`).
 5. **Closed testing (12-testers policy)** — new personal accounts must run a closed test with at least 12 opted-in testers for 14 continuous days, then apply for production access. The `internal` track does not count; use **Closed testing**.
 6. **Complete the store listing** — phone screenshots (≥2), Data Safety form, IARC content-rating questionnaire, descriptions.
 7. **Submit & release** — `eas submit -p android`, create the production release, monitor ANRs/crashes.
@@ -47,18 +50,18 @@ Code is ready. Developer account fully active; next: create the app in Play Cons
 
 ## 2. app.json Configuration
 
-- [x] **Android versioning** — `android.versionCode: 1`, `expo.version: 1.0.0`.
+- [x] **Android versioning** — `android.versionCode: 2`, `expo.version: 1.0.1` for the next release.
 - [x] **Package name** — `com.azkar.zikrukum` (final — cannot change after first publish).
 - [x] **Permissions** — audio, notifications, exact alarm, boot completed. Audit the first EAS build log to confirm no unexpected permissions.
-- [ ] **Version sync** — `package.json` is `0.1.0` while `app.json` is `1.0.0`; align them before the first build.
+- [x] **Version sync** — `package.json` and `app.json` are both `1.0.1`.
 
 ## 3. Build Setup (EAS)
 
 - [x] **eas-cli installed** — v24.3.0, logged in as `mosafa697`.
 - [x] **`eas.json`** — `production` profile = AAB (Play requirement), `preview` profile = internal APK; submit config targets the `internal` track via `./pc-api-key.json`.
 - [ ] **Service account key** — create `./pc-api-key.json` (or upload AABs manually through the Console UI instead).
-- [ ] **Signing keystore** — let `eas build` auto-create it on the first run, then back it up securely (losing it = cannot update the app).
-- [ ] **First production build** — `eas build -p android --profile production`.
+- [x] **Signing keystore** — an Android keystore is configured in EAS; export the same key for local signed builds and keep it outside the repository.
+- [ ] **Production AAB build** — build locally in Android Studio with the existing upload keystore.
 
 ## 4. Pre-Release Verification
 
@@ -91,7 +94,6 @@ Code is ready. Developer account fully active; next: create the app in Play Cons
 ## 7. Submit
 
 ```bash
-eas build -p android --profile production   # produces .aab, keystore auto-created
 eas submit -p android                       # uploads to Play Console (needs pc-api-key.json)
 ```
 
