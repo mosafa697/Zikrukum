@@ -2,9 +2,14 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { BackHandler, StyleSheet, View, Text } from 'react-native';
 import * as KeepAwake from 'expo-keep-awake';
 import { useDispatch, useSelector } from 'react-redux';
-import { useRoute, useNavigation } from '@react-navigation/native';
+import {
+  useRoute,
+  useNavigation,
+  UNSTABLE_usePreventRemove,
+  type NavigationAction,
+  type RouteProp,
+} from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { RouteProp } from '@react-navigation/native';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 import { azkar } from '../mappers/azkarMapper';
 import { setPhases, shufflePhases, resetPhases } from '../store/slices/phasesSlice';
@@ -55,12 +60,28 @@ export function CategoryScreen() {
   // #37 completion notice + #38 exit confirmation dialog state.
   const [completionVisible, setCompletionVisible] = useState(false);
   const [exitVisible, setExitVisible] = useState(false);
+  const [allowRouteRemoval, setAllowRouteRemoval] = useState(false);
   // Exactly-once guard for the completion notice, per category visit.
   const completionShownRef = useRef(false);
-  // Lets an approved Leave pass through beforeRemove without re-intercepting.
+  // Lets an approved route removal proceed after progress cleanup.
   const allowLeaveRef = useRef(false);
+  const exitInProgressRef = useRef(false);
   // Which back path is awaiting confirmation: header button or system back.
   const pendingSourceRef = useRef<'header' | 'back' | null>(null);
+  const pendingActionRef = useRef<NavigationAction | null>(null);
+  const pendingNavigationRef = useRef<(() => void) | null>(null);
+  const visitTimersRef = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const previousCategoryIdRef = useRef(categoryId);
+  const indexHydratedRef = useRef(false);
+
+  const scheduleVisitTimeout = useCallback((callback: () => void) => {
+    let timer: ReturnType<typeof setTimeout>;
+    timer = setTimeout(() => {
+      visitTimersRef.current.delete(timer);
+      if (!exitInProgressRef.current) callback();
+    }, 300);
+    visitTimersRef.current.add(timer);
+  }, []);
 
   // Progress derivation from clicks (not index): swipes and audio auto-advance
   // move the index without counting, so only counted taps measure progress.
@@ -72,7 +93,7 @@ export function CategoryScreen() {
     completedItems === categoryPhrases.length;
   const allCompleteRef = useRef(allComplete);
   allCompleteRef.current = allComplete;
-  // Mirrored for the mount-once BackHandler/beforeRemove listeners.
+  // Mirrored for the mount-once back and route-removal handlers.
   const totalTapsRef = useRef(totalTaps);
   totalTapsRef.current = totalTaps;
 
@@ -99,6 +120,7 @@ export function CategoryScreen() {
   const playIntentRef = useRef(false);
 
   const handleAudioLoop = useCallback(() => {
+    if (exitInProgressRef.current) return;
     const idx = indexRef.current;
     const phraseCount = phraseCountRef.current;
     const currentCount = phraseClicksRef.current;
@@ -113,15 +135,15 @@ export function CategoryScreen() {
     if (hapticsRef.current) triggerCountHaptic();
     setIsAnimating(true);
     if (newCount >= phraseCount) {
-      setTimeout(() => dispatch(incrementIndex()), 300);
+      scheduleVisitTimeout(() => dispatch(incrementIndex()));
     }
     // Natural count-through of the final phrase completes the category.
     // Resets navigate without counting, so they never reach this branch.
     if (newCount >= phraseCount && idx === maxIndexRef.current) {
       dispatch(completeCategory(categoryId));
     }
-    setTimeout(() => setIsAnimating(false), 300);
-  }, [dispatch, categoryId]);
+    scheduleVisitTimeout(() => setIsAnimating(false));
+  }, [dispatch, categoryId, scheduleVisitTimeout]);
 
   const handleAudioEnded = useCallback(() => {
     if (!audioEnabled || !autoPlayNext) return;
@@ -207,6 +229,17 @@ export function CategoryScreen() {
 
   // Load phrases and reset per-phrase click counters when category changes
   useEffect(() => {
+    const previousCategoryId = previousCategoryIdRef.current;
+    if (previousCategoryId !== categoryId) {
+      previousCategoryIdRef.current = categoryId;
+      void removeStoredValue(`azkar-index-${previousCategoryId}`);
+      visitTimersRef.current.forEach(clearTimeout);
+      visitTimersRef.current.clear();
+      dispatch(resetPhases());
+      dispatch(resetIndexCount());
+      setIsAnimating(false);
+    }
+
     if (categoryData?.phrases?.length) {
       dispatch(setPhases(categoryData.phrases));
       dispatch(setPhasesLengthCount(categoryData.phrases.length - 1));
@@ -217,16 +250,22 @@ export function CategoryScreen() {
 
   // Restore the saved phrase index from storage (async)
   useEffect(() => {
-    (async () => {
+    let active = true;
+    indexHydratedRef.current = false;
+    void (async () => {
       const saved = await getStoredValue<number>(`azkar-index-${categoryId}`, 0);
+      if (!active) return;
+      indexHydratedRef.current = true;
       dispatch(setIndexCount(saved));
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [categoryId]);
+    return () => {
+      active = false;
+    };
+  }, [categoryId, dispatch]);
 
   // Persist current phrase index
   useEffect(() => {
-    if (categoryPhrases.length > 0) {
+    if (indexHydratedRef.current && categoryPhrases.length > 0) {
       setStoredValue(`azkar-index-${categoryId}`, index);
     }
   }, [index, categoryId, categoryPhrases.length]);
@@ -235,7 +274,11 @@ export function CategoryScreen() {
   useEffect(() => {
     completionShownRef.current = false;
     allowLeaveRef.current = false;
+    exitInProgressRef.current = false;
+    setAllowRouteRemoval(false);
     pendingSourceRef.current = null;
+    pendingActionRef.current = null;
+    pendingNavigationRef.current = null;
     setCompletionVisible(false);
     setExitVisible(false);
   }, [categoryId]);
@@ -277,6 +320,7 @@ export function CategoryScreen() {
   // hook cooldown + always-snap-back, so the baseline never drifts to a rail).
   // Exception (#10): while audio is active, presses control system volume.
   const handleVolumeUp = useCallback(() => {
+    if (exitInProgressRef.current) return;
     // Volume up -> go back to the previous zikr without touching the counter.
     if (indexRef.current > 0) {
       dispatch(setIndexCount(indexRef.current - 1));
@@ -284,6 +328,7 @@ export function CategoryScreen() {
   }, [dispatch]);
 
   const handleVolumeDown = useCallback(() => {
+    if (exitInProgressRef.current) return;
     // Volume down -> decrement the current zikr's counter first; once it
     // reaches the phrase's required count, switch to the next zikr.
     const maxIndex = maxIndexRef.current;
@@ -301,17 +346,17 @@ export function CategoryScreen() {
       if (hapticsRef.current) triggerCountHaptic();
       setIsAnimating(true);
       if (newCount >= phraseCount) {
-        setTimeout(() => dispatch(incrementIndex()), 300);
+        scheduleVisitTimeout(() => dispatch(incrementIndex()));
       }
       // Natural count-through of the final phrase completes the category.
       if (newCount >= phraseCount && idx === maxIndex) {
         dispatch(completeCategory(categoryId));
       }
-      setTimeout(() => setIsAnimating(false), 300);
+      scheduleVisitTimeout(() => setIsAnimating(false));
     } else if (idx < maxIndex) {
       dispatch(incrementIndex());
     }
-  }, [dispatch, categoryId, setClicks, setIsAnimating]);
+  }, [dispatch, categoryId, scheduleVisitTimeout]);
 
   useVolumeNav({
     enabled: volumeNavEnabled,
@@ -320,16 +365,8 @@ export function CategoryScreen() {
     onVolumeDown: handleVolumeDown,
   });
 
-  // Reset store on unmount to cover the native back gesture path
-  useEffect(() => {
-    return () => {
-      dispatch(resetPhases());
-      dispatch(resetIndexCount());
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const handlePhraseClick = useCallback(() => {
+    if (exitInProgressRef.current) return;
     const phraseCount = categoryPhrases[index]?.count ?? 0;
     const currentCount = clicks[index] ?? 0;
     if (currentCount >= phraseCount) return;
@@ -345,23 +382,40 @@ export function CategoryScreen() {
     setIsAnimating(true);
 
     if (newCount >= phraseCount) {
-      setTimeout(() => dispatch(incrementIndex()), 300);
+      scheduleVisitTimeout(() => dispatch(incrementIndex()));
     }
     // Natural count-through of the final phrase completes the category.
     if (newCount >= phraseCount && index === categoryPhrases.length - 1) {
       dispatch(completeCategory(categoryId));
     }
-    setTimeout(() => setIsAnimating(false), 300);
-  }, [clicks, index, categoryPhrases, categoryId, dispatch, hapticsEnabled]);
+    scheduleVisitTimeout(() => setIsAnimating(false));
+  }, [clicks, index, categoryPhrases, categoryId, dispatch, hapticsEnabled, scheduleVisitTimeout]);
+
+  const leaveCategory = useCallback(
+    async (continueNavigation: () => void) => {
+      if (exitInProgressRef.current) return;
+      exitInProgressRef.current = true;
+      visitTimersRef.current.forEach(clearTimeout);
+      visitTimersRef.current.clear();
+
+      await removeStoredValue(`azkar-index-${categoryId}`);
+      dispatch(resetPhases());
+      dispatch(resetIndexCount());
+      setClicks([]);
+      setIsAnimating(false);
+      setExitVisible(false);
+      allowLeaveRef.current = true;
+      pendingNavigationRef.current = continueNavigation;
+      setAllowRouteRemoval(true);
+    },
+    [categoryId, dispatch]
+  );
 
   // Header-back leave: clear saved index and return to Categories.
-  const doLeaveHeader = useCallback(async () => {
-    allowLeaveRef.current = true;
-    await removeStoredValue(`azkar-index-${categoryId}`);
-    dispatch(resetIndexCount());
-    dispatch(resetPhases());
-    navigation.navigate('Categories');
-  }, [categoryId, dispatch, navigation]);
+  const doLeaveHeader = useCallback(() => {
+    pendingActionRef.current = null;
+    void leaveCategory(() => navigation.navigate('Categories'));
+  }, [leaveCategory, navigation]);
 
   // #38: header back confirms when progress exists but the category is
   // incomplete (zero taps = nothing to confirm, leave silently).
@@ -378,26 +432,32 @@ export function CategoryScreen() {
   const handleBack = useTimeGuardedCallback(requestHeaderBack, config.interaction.navButtonGuardMs);
 
   // #38: system back (Android hardware key, iOS gesture, web) confirms the
-  // same way; Leave keeps the existing native-back behavior (goBack preserves
-  // the saved index, unlike the header path which clears it).
+  // same way; approved exits clear progress before replaying the back action.
   const handleExitContinue = useCallback(() => {
     pendingSourceRef.current = null;
+    pendingActionRef.current = null;
     setExitVisible(false);
   }, []);
 
   const handleExitLeave = useCallback(() => {
     const source = pendingSourceRef.current;
+    const pendingAction = pendingActionRef.current;
     pendingSourceRef.current = null;
-    allowLeaveRef.current = true;
-    setExitVisible(false);
+    pendingActionRef.current = null;
     if (source === 'header') {
-      void doLeaveHeader();
-    } else if (navigation.canGoBack()) {
-      navigation.goBack();
+      doLeaveHeader();
     } else {
-      navigation.navigate('Categories');
+      void leaveCategory(() => {
+        if (pendingAction) {
+          navigation.dispatch(pendingAction);
+        } else if (navigation.canGoBack()) {
+          navigation.goBack();
+        } else {
+          navigation.navigate('Categories');
+        }
+      });
     }
-  }, [doLeaveHeader, navigation]);
+  }, [doLeaveHeader, leaveCategory, navigation]);
 
   const handleCompletionDismiss = useCallback(() => {
     // Dismiss then return to Categories — the category is finished, so the
@@ -414,24 +474,44 @@ export function CategoryScreen() {
         return false;
       }
       pendingSourceRef.current = 'back';
+      pendingActionRef.current = null;
       setExitVisible(true);
       return true;
     });
     return () => subscription.remove();
   }, []);
 
-  // iOS swipe-back gesture + web navigation. Non-GO_BACK removals (e.g. the
-  // Settings gear navigating away) are never blocked.
-  useEffect(() => {
-    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
-      if (e.data.action.type !== 'GO_BACK' && e.data.action.type !== 'POP') return;
-      if (allowLeaveRef.current || allCompleteRef.current || totalTapsRef.current === 0) return;
-      e.preventDefault();
+  // Prevent removal through native-stack's supported interception path, then
+  // replay it only after persisted and transient progress has been cleared.
+  UNSTABLE_usePreventRemove(!allowRouteRemoval, ({ data }) => {
+    if (exitInProgressRef.current) return;
+
+    if (!allCompleteRef.current && totalTapsRef.current > 0) {
       pendingSourceRef.current = 'back';
+      pendingActionRef.current = data.action;
       setExitVisible(true);
-    });
-    return unsubscribe;
-  }, [navigation]);
+      return;
+    }
+
+    pendingSourceRef.current = null;
+    pendingActionRef.current = null;
+    void leaveCategory(() => navigation.dispatch(data.action));
+  });
+
+  useEffect(() => {
+    if (!allowRouteRemoval) return;
+    const continueNavigation = pendingNavigationRef.current;
+    pendingNavigationRef.current = null;
+    continueNavigation?.();
+  }, [allowRouteRemoval]);
+
+  useEffect(
+    () => () => {
+      visitTimersRef.current.forEach(clearTimeout);
+      visitTimersRef.current.clear();
+    },
+    []
+  );
 
   if (!categoryData || !currentPhrase) {
     return (
